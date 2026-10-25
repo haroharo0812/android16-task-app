@@ -1,0 +1,7 @@
+PS> .\install-wifi.ps1 -Connect 127.0.0.1:5555
+接続: 127.0.0.1:5555
+connected to 127.0.0.1:5555
+インストール中...
+Performing Streamed Install
+Success
+完了: タブレットで「タスク管理」が起動します。

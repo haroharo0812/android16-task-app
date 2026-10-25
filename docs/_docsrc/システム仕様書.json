@@ -1,0 +1,333 @@
+{
+  "system": "タスク管理(Android 16 タブレット向け)",
+  "doc": "システム仕様書",
+  "subtitle": "Kotlin + Jetpack Compose による端末内保存のタスク管理アプリと、ワイヤレスデバッグ導入スクリプトの仕様",
+  "out": "../システム仕様書.pdf",
+  "cover": [
+    ["版数", "第 1.0 版"],
+    ["発行日", "2026-10-25"],
+    ["対象", "TaskTablet (applicationId com.example.tasktablet) versionName 1.0 / versionCode 1、install-wifi.ps1"],
+    ["動作環境", "Android 8.0 (API 26) 以降、targetSdk 36 / compileSdk 37。ビルド・導入は Windows + JDK 17 以上 + Android SDK"]
+  ],
+  "history": [["第 1.0 版", "2026-10-25", "初版"]],
+  "chapters": [
+    {"title": "システム概要", "sections": [
+      {"title": "目的と対象業務", "blocks": [
+        {"p": "ストア用アカウントを使わずに、同じ家庭内 Wi-Fi にある私有の Android タブレットへ直接インストールして動作を確認するための、簡易タスク管理アプリである。個人のタスク (件名・メモ・優先度・期日・完了) を端末内だけで管理する。"},
+        {"table": {"head": ["項目", "内容"], "widths": ["35mm", ""], "rows": [
+          ["利用者", "タブレットの所有者 1 名 (利用者の区別・ログインは無い)。導入作業は開発 PC の操作者。"],
+          ["範囲", "タスクの追加・編集・完了切替・削除と取り消し・完了済み一括削除・絞り込み・検索・自動並び替え・期日判定・端末内 JSON 保存。PC からのワイヤレスデバッグ導入スクリプト。"],
+          ["対象外", "クラウド同期・複数端末共有・通知 (リマインダー)・ウィジェット・データのエクスポート/インポート・バックアップ機能の UI・ストア配布・リリース署名。"],
+          ["前提", "タブレットは Android 8.0 以上。ワイヤレスデバッグ導入は Android 11 以上の開発者向けオプションが必要。PC とタブレットは同じ Wi-Fi に接続する。"]
+        ]}}
+      ]}
+    ]},
+    {"title": "システム構成", "sections": [
+      {"title": "構成図", "blocks": [
+        {"diagram": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 330' width='100%' font-family='Yu Gothic UI, Meiryo, sans-serif' font-size='12'><defs><marker id='b' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#52606d'/></marker></defs><rect x='10' y='20' width='250' height='290' rx='10' fill='#f4f6f8' stroke='#7b8794'/><text x='135' y='42' text-anchor='middle' font-weight='bold'>開発 PC (Windows)</text><rect x='30' y='60' width='210' height='44' rx='6' fill='#fff' stroke='#7b8794'/><text x='135' y='87' text-anchor='middle'>install-wifi.ps1 (PowerShell)</text><rect x='30' y='125' width='210' height='44' rx='6' fill='#fff' stroke='#7b8794'/><text x='135' y='145' text-anchor='middle'>gradlew.bat (Gradle 9.5.1 / AGP 9.3.2)</text><text x='135' y='161' text-anchor='middle' font-size='11'>→ app-debug.apk</text><rect x='30' y='190' width='210' height='44' rx='6' fill='#fff' stroke='#7b8794'/><text x='135' y='217' text-anchor='middle'>adb (SDK platform-tools)</text><path d='M135,104 L135,125' stroke='#52606d' marker-end='url(#b)'/><path d='M135,169 L135,190' stroke='#52606d' marker-end='url(#b)'/><rect x='420' y='20' width='330' height='290' rx='10' fill='#eef6f0' stroke='#1b7a5a'/><text x='585' y='42' text-anchor='middle' font-weight='bold'>Android タブレット</text><rect x='440' y='58' width='290' height='38' rx='6' fill='#fff' stroke='#1b7a5a'/><text x='585' y='82' text-anchor='middle'>MainActivity + AppTheme (Material 3)</text><rect x='440' y='108' width='290' height='38' rx='6' fill='#fff' stroke='#1b7a5a'/><text x='585' y='132' text-anchor='middle'>TaskScreen.kt (Compose UI: TaskApp)</text><rect x='440' y='158' width='290' height='38' rx='6' fill='#fff' stroke='#1b7a5a'/><text x='585' y='182' text-anchor='middle'>TaskViewModel (StateFlow)</text><rect x='440' y='208' width='140' height='38' rx='6' fill='#fff' stroke='#1b7a5a'/><text x='510' y='232' text-anchor='middle'>TaskLogic (計算)</text><rect x='590' y='208' width='140' height='38' rx='6' fill='#fff' stroke='#1b7a5a'/><text x='660' y='225' text-anchor='middle'>TaskStore</text><text x='660' y='240' text-anchor='middle' font-size='10'>/ TaskCodec</text><rect x='590' y='262' width='140' height='34' rx='6' fill='#e6edf7' stroke='#1e5aa8'/><text x='660' y='284' text-anchor='middle'>filesDir/tasks.json</text><path d='M585,96 L585,108' stroke='#52606d' marker-end='url(#b)'/><path d='M585,146 L585,158' stroke='#52606d' marker-end='url(#b)'/><path d='M540,196 L515,208' stroke='#52606d' marker-end='url(#b)'/><path d='M630,196 L655,208' stroke='#52606d' marker-end='url(#b)'/><path d='M660,246 L660,262' stroke='#52606d' marker-end='url(#b)'/><path d='M240,212 L440,212' stroke='#52606d' stroke-dasharray='5 3' marker-end='url(#b)'/><text x='340' y='200' text-anchor='middle'>Wi-Fi (ワイヤレスデバッグ)</text><text x='340' y='232' text-anchor='middle' font-size='11'>pair / connect / install / am start</text></svg>", "cap": "システム構成", "desc": "開発 PC で APK をビルドし、install-wifi.ps1 が adb を使って Wi-Fi 経由でタブレットへインストール・起動する。タブレット内では Compose UI → ViewModel → TaskLogic / TaskStore の順に処理し、データはアプリ専用領域の tasks.json にだけ保存する。"}
+      ]},
+      {"title": "技術スタックと版", "blocks": [
+        {"table": {"head": ["区分", "名称", "版・値"], "widths": ["35mm", "65mm", ""], "rows": [
+          ["言語", "Kotlin (JVM ターゲット 17)", "Kotlin Compose Compiler プラグイン 2.4.20"],
+          ["ビルド", "Gradle Wrapper", "9.5.1 (distributionSha256Sum 指定あり)"],
+          ["ビルド", "Android Gradle Plugin (com.android.application)", "9.3.2"],
+          ["SDK", "compileSdk / targetSdk / minSdk", "37 / 36 (Android 16) / 26 (Android 8.0)"],
+          ["UI", "androidx.compose.material3:material3", "1.3.1"],
+          ["UI", "androidx.activity:activity-compose", "1.13.0"],
+          ["状態管理", "androidx.lifecycle:lifecycle-viewmodel-compose", "2.11.0"],
+          ["JSON", "org.json (Android 標準)", "テストでは org.json:json 20250517 を追加"],
+          ["テスト", "JUnit", "4.13.2"],
+          ["導入", "PowerShell スクリプト + adb (Android SDK platform-tools)", "-"]
+        ]}}
+      ]},
+      {"title": "動作環境", "blocks": [
+        {"table": {"head": ["区分", "内容"], "widths": ["40mm", ""], "rows": [
+          ["実行端末", "Android 8.0 (API 26) 以上。Android 12 (API 31) 以上は動的配色 (dynamicLight/DarkColorScheme)、それ未満は Material 3 標準配色。ダークテーマは端末設定に従う。"],
+          ["画面", "幅 720dp 以上で 2 ペイン、未満で 1 ペイン + ダイアログ。向き固定はしない。"],
+          ["権限", "宣言なし (INTERNET 等も無い)。"],
+          ["ビルド PC", "Windows、JDK 17 以上 (README は Android Studio 同梱 jbr を案内)、Android SDK (local.properties の sdk.dir)。"],
+          ["検証環境 (本書作成時)", "AVD PortfolioTablet36 (pixel_tablet、system-images/android-36/google_apis/x86_64) でインストール・起動・各画面を確認した。"]
+        ]}}
+      ]},
+      {"title": "フォルダー構成", "blocks": [
+        {"code": "android16-task-app/\n├─ settings.gradle.kts        ルート名 TaskTablet、:app を含む、リポジトリ google/mavenCentral\n├─ build.gradle.kts           プラグイン版の宣言 (AGP 9.3.2 / Compose 2.4.20)\n├─ gradle.properties          JVM 3GB、ビルドキャッシュ、AndroidX、nonTransitiveRClass\n├─ gradle/wrapper/            Gradle 9.5.1 Wrapper\n├─ gradlew / gradlew.bat\n├─ local.properties           sdk.dir (Git 管理外)\n├─ install-wifi.ps1           ワイヤレスデバッグ導入スクリプト\n├─ README.md\n└─ app/\n   ├─ build.gradle.kts        アプリ設定・依存関係\n   └─ src/\n      ├─ main/\n      │  ├─ AndroidManifest.xml\n      │  ├─ java/com/example/tasktablet/\n      │  │   MainActivity.kt / Task.kt / TaskStore.kt / TaskViewModel.kt / TaskScreen.kt\n      │  └─ res/  drawable/ic_launcher_foreground.xml, mipmap-anydpi/ic_launcher.xml,\n      │           values/colors.xml (ic_bg #1E5BB8), values/strings.xml (app_name)\n      └─ test/java/com/example/tasktablet/\n          TaskCodecTest.kt / TaskLogicTest.kt"}
+      ]}
+    ]},
+    {"title": "機能仕様", "sections": [
+      {"title": "機能一覧", "blocks": [
+        {"table": {"head": ["機能 ID", "機能名", "実装箇所"], "widths": ["20mm", "60mm", ""], "rows": [
+          ["F-01", "タスク読込", "TaskViewModel.init → TaskStore.load"],
+          ["F-02", "タスク追加", "TaskViewModel.add / TaskEditor (新規)"],
+          ["F-03", "タスク更新", "TaskViewModel.update / TaskEditor (編集)"],
+          ["F-04", "完了切替", "TaskViewModel.toggle / TaskRow の Checkbox"],
+          ["F-05", "削除と取り消し", "TaskViewModel.delete / restore、TaskApp.deleteWithUndo (Snackbar)"],
+          ["F-06", "完了済み一括削除", "TaskViewModel.clearDone、AlertDialog"],
+          ["F-07", "絞り込み・検索・並び替え", "TaskLogic.visible"],
+          ["F-08", "期日判定・集計", "TaskLogic.isOverdue / isDueToday / summary"],
+          ["F-09", "自動保存", "TaskViewModel.mutate → TaskStore.save"],
+          ["F-10", "画面幅に応じた配置", "TaskApp (BoxWithConstraints、720dp 判定)"],
+          ["F-11", "テーマ適用", "AppTheme (動的配色・ダーク)"],
+          ["F-12", "ワイヤレスデバッグ導入", "install-wifi.ps1"]
+        ]}}
+      ]},
+      {"title": "機能ごとの処理概要", "blocks": [
+        {"table": {"head": ["ID", "入力", "処理", "出力・例外"], "widths": ["13mm", "35mm", "", "48mm"], "rows": [
+          ["F-01", "起動", "viewModelScope で Dispatchers.IO 上で tasks.json を読み、StateFlow に設定する。", "ファイル無し・読込失敗・JSON 不正は空リスト。壊れた要素は読み飛ばす。"],
+          ["F-02", "件名・メモ・優先度・期日", "ID = 既存最大 ID + 1 (空なら 1)、件名とメモを trim、done=false、createdAt=現在時刻 (ミリ秒) で末尾に追加。", "件名が空白のみの間は保存ボタンが無効のため追加されない。"],
+          ["F-03", "編集後の Task", "同じ ID の要素を置き換える (件名・メモは trim)。", "該当 ID が無ければ変化なし。"],
+          ["F-04", "タスク ID", "done を反転する。", "-"],
+          ["F-05", "タスク", "リストから除去し、編集中なら編集を閉じる。前のスナックバーを閉じてから「「件名」を削除しました / 元に戻す」を Short で表示し、操作されたら restore (同 ID が無い場合のみ末尾に戻す)。", "復元時の並び位置は TaskLogic.visible の並び規則で決まる。"],
+          ["F-06", "確認ダイアログで「削除する」", "done=true の要素をすべて除去する。", "取り消し不可。完了 0 件ではボタン無効。"],
+          ["F-07", "全タスク・フィルター・検索文字", "フィルター → 検索 (trim、件名またはメモに部分一致、ignoreCase) → 並べ替え。", "該当なしは空表示の文言。"],
+          ["F-08", "全タスク・今日の日付", "期限切れ = 未完了かつ due < 今日。今日まで = 未完了かつ due = 今日。集計は total/active/done/overdue。", "today は描画時の LocalDate.now() (端末のタイムゾーン)。"],
+          ["F-09", "変更後のリスト", "StateFlow を更新した直後のスナップショットを、並列度 1 の IO ディスパッチャーで保存する (古い内容による上書きを防ぐ)。", "保存は一時ファイル tasks.json.tmp に書き、rename で置換。rename 失敗時は旧ファイルを削除して再 rename。"],
+          ["F-10", "画面の最大幅", "maxWidth >= 720dp なら Row (一覧 weight 1 + 編集 Surface 幅 420dp)、未満なら一覧全幅 + Dialog (幅 92%、imePadding)。", "-"],
+          ["F-11", "OS 版・ダーク設定", "API 31 以上は dynamic*ColorScheme、未満は light/darkColorScheme。", "-"],
+          ["F-12", "-Pair/-Code/-Connect/-Build", "必要ならビルド → adb pair → adb connect → adb -s <接続先> install -r → am start。", "各段階の失敗で throw して停止 (7.4 参照)。"]
+        ]}}
+      ]}
+    ]},
+    {"title": "画面仕様", "sections": [
+      {"title": "画面一覧", "blocks": [
+        {"table": {"head": ["画面 ID", "名称", "Composable / ファイル", "役割"], "widths": ["17mm", "40mm", "52mm", ""], "rows": [
+          ["G-01", "メイン画面", "TaskApp (TaskScreen.kt)", "Scaffold (TopAppBar・FAB・SnackbarHost) と 1/2 ペイン配置。"],
+          ["G-02", "一覧ペイン", "TaskListPane / TaskRow / PriorityBadge", "検索欄・3 択フィルター・LazyColumn の行。"],
+          ["G-03", "編集欄", "TaskEditor (2 ペイン時は Surface 内)", "新規・編集の入力。未選択時は案内文。"],
+          ["G-04", "編集ダイアログ", "TaskEditor (Dialog 内)", "1 ペイン時の新規・編集。"],
+          ["G-05", "期日選択", "DatePickerDialog + DatePicker", "期日の選択。"],
+          ["G-06", "削除通知", "SnackbarHost", "削除の通知と取り消し。"],
+          ["G-07", "一括削除確認", "AlertDialog", "完了済み削除の確認。"],
+          ["G-08", "上部チップ", "SummaryChip (AssistChip)", "未完了・期限切れ件数の表示 (onClick は空)。"]
+        ]}},
+        {"p": "画面遷移は機能説明書 2.2 と同じである。状態は TaskApp 内の rememberSaveable (filter 既定 ACTIVE、query、editingId: null=未選択 / -1=新規 / それ以外=編集対象 ID) と remember (confirmClear、SnackbarHostState) で持つ。"}
+      ]},
+      {"title": "主な入力項目と検証規則", "blocks": [
+        {"table": {"head": ["項目", "部品", "規則"], "widths": ["30mm", "45mm", ""], "rows": [
+          ["件名", "OutlinedTextField (1 行)", "必須。isBlank の間は isError 表示で保存ボタン無効。保存時 trim。文字数上限なし。"],
+          ["メモ", "OutlinedTextField (minLines 3)", "任意。保存時 trim。上限なし。"],
+          ["優先度", "FilterChip × 3", "HIGH/MEDIUM/LOW のいずれか。既定 MEDIUM。"],
+          ["期日", "OutlinedButton + DatePickerDialog", "任意。DatePicker の UTC 0 時ミリ秒を LocalDate (UTC) に変換して epochDay で保持。初期選択は現在の期日、無ければ今日。"],
+          ["検索", "OutlinedTextField (1 行)", "任意。trim 後に空なら検索しない。"],
+          ["フィルター", "SegmentedButton × 3", "ALL / ACTIVE / DONE。既定 ACTIVE。"]
+        ]}}
+      ]},
+      {"title": "@Preview とレイアウト定数", "blocks": [
+        {"p": "ソースに Compose の @Preview 関数は無い。レイアウトの主要な値は次のとおり。"},
+        {"items": [
+          ["TWO_PANE_MIN_WIDTH", "720.dp (2 ペイン判定)"],
+          ["編集 Surface", "幅 420.dp、余白 12.dp、tonalElevation 2.dp、shapes.large"],
+          ["一覧", "左右余白 16.dp、行間 8.dp、下余白 96.dp (FAB と重ならないため)"],
+          ["編集ダイアログ", "fillMaxWidth(0.92f)、shapes.extraLarge、usePlatformDefaultWidth=false、imePadding"],
+          ["日付書式", "yyyy/MM/dd"]
+        ], "head": "定数・値"}
+      ]}
+    ]},
+    {"title": "データ仕様", "sections": [
+      {"title": "データモデル", "blocks": [
+        {"p": "データベースは使わない。データはメモリ上の List<Task> (StateFlow) と、保存用の JSON ファイル 1 つである。"},
+        {"table": {"head": ["項目", "Kotlin 型", "NULL", "既定値", "説明"], "widths": ["22mm", "22mm", "12mm", "24mm", ""], "rows": [
+          ["id", "Long", "不可", "-", "一意の番号。追加時に最大値 + 1。キー。"],
+          ["title", "String", "不可", "-", "件名 (trim 済み)。"],
+          ["note", "String", "不可", "\"\"", "メモ (trim 済み)。"],
+          ["priority", "Priority", "不可", "MEDIUM", "HIGH(高, rank 0) / MEDIUM(中, 1) / LOW(低, 2)。"],
+          ["due", "LocalDate?", "可", "null", "期日。null は期日なし。"],
+          ["done", "Boolean", "不可", "false", "完了フラグ。"],
+          ["createdAt", "Long", "不可", "0", "作成日時 (エポックミリ秒)。並び順の最終キー。"]
+        ]}},
+        {"table": {"head": ["列挙", "値 (label)"], "widths": ["35mm", ""], "rows": [
+          ["Priority", "HIGH(高) / MEDIUM(中) / LOW(低)"],
+          ["TaskFilter", "ALL(すべて) / ACTIVE(未完了) / DONE(完了)"]
+        ]}}
+      ]},
+      {"title": "保存ファイル tasks.json", "blocks": [
+        {"table": {"head": ["項目", "内容"], "widths": ["35mm", ""], "rows": [
+          ["保存先", "Context.filesDir/tasks.json (/data/data/com.example.tasktablet/files/tasks.json)。アプリ専用領域。"],
+          ["一時ファイル", "同じフォルダーの tasks.json.tmp"],
+          ["文字コード・書式", "UTF-8 (Kotlin の writeText 既定)、インデント 2 の JSON"],
+          ["形式の版", "version = 1 (形式を変えるときに上げる)"],
+          ["バックアップ", "AndroidManifest は android:allowBackup=\"true\"。Android の自動バックアップの対象になり得る (アプリ側の設定ファイルは無い)。"]
+        ]}},
+        {"code": "{\n  \"version\": 1,\n  \"tasks\": [\n    {\n      \"id\": 1,\n      \"title\": \"月次報告書を提出する\",\n      \"note\": \"部長確認のあと総務へ送付\",\n      \"priority\": \"HIGH\",        // HIGH / MEDIUM / LOW\n      \"due\": \"2026-10-22\",        // ISO-8601 日付 または null\n      \"done\": false,\n      \"createdAt\": 1760000000001\n    }\n  ]\n}"},
+        {"h3": "読込時の扱い (TaskCodec.decode)"},
+        {"ul": [
+          "文字列が空白のみなら空リスト。tasks 配列が無ければ空リスト。",
+          "要素ごとに読み、id・title が無い、due が日付として不正などの例外が出た要素は読み飛ばす。",
+          "note 無し → \"\"、priority 不明 → MEDIUM、done 無し → false、createdAt 無し → 0。",
+          "ファイル全体が JSON として不正な場合は TaskStore.load の runCatching で空リストになる (次の保存で上書きされる)。"
+        ]}
+      ]}
+    ]},
+    {"title": "外部インターフェース", "sections": [
+      {"title": "アプリの外部インターフェース", "blocks": [
+        {"p": "アプリは外部 API・ネットワーク通信・他アプリとの連携 (共有インテント、ContentProvider 等) を持たない。外部から起動される入口は LAUNCHER の MainActivity (exported=true) のみである。"}
+      ]},
+      {"title": "install-wifi.ps1 の引数と外部コマンド", "blocks": [
+        {"table": {"head": ["引数", "型", "必須", "説明"], "widths": ["24mm", "22mm", "18mm", ""], "rows": [
+          ["-Pair", "string", "任意", "ペア設定用 IP:ポート。"],
+          ["-Code", "string", "-Pair 時", "6 桁のペア設定コード。"],
+          ["-Connect", "string", "必須 (Mandatory)", "接続用 IP:ポート。adb -s の対象にも使う。"],
+          ["-Build", "switch", "任意", "ビルドしてから入れる。"]
+        ]}},
+        {"table": {"head": ["呼び出すコマンド", "条件", "成否の判定"], "widths": ["70mm", "45mm", ""], "rows": [
+          ["gradlew.bat -p <root> assembleDebug --console=plain", "-Build 指定または APK が無い", "終了コード 0 以外で throw"],
+          ["adb pair <Pair> <Code>", "-Pair 指定時", "終了コード 0 以外で throw"],
+          ["adb connect <Connect>", "常に", "出力に connected to / already connected が無ければ throw"],
+          ["adb -s <Connect> install -r <APK>", "常に", "終了コード 0 以外で throw"],
+          ["adb -s <Connect> shell am start -n com.example.tasktablet/.MainActivity", "常に", "結果は判定しない"]
+        ]}},
+        {"table": {"head": ["パス・環境変数", "値"], "widths": ["45mm", ""], "rows": [
+          ["SDK", "$env:ANDROID_HOME、未設定なら %LOCALAPPDATA%\\Android\\Sdk"],
+          ["adb", "<SDK>\\platform-tools\\adb.exe"],
+          ["APK", "<スクリプトの場所>\\app\\build\\outputs\\apk\\debug\\app-debug.apk"],
+          ["JAVA_HOME", "未設定なら C:\\Program Files\\Android\\Android Studio\\jbr を設定してからビルド"]
+        ]}}
+      ]}
+    ]},
+    {"title": "処理仕様", "sections": [
+      {"title": "並び替えと絞り込み (TaskLogic.visible)", "blocks": [
+        {"code": "visible(tasks, filter, query):\n  q = query.trim()\n  tasks\n    .filter { filter == ALL || (filter == ACTIVE && !done) || (filter == DONE && done) }\n    .filter { q 空 || title.contains(q, ignoreCase) || note.contains(q, ignoreCase) }\n    .sortedWith(done 昇順(false が先) → priority.rank 昇順 → (due ?: LocalDate.MAX) 昇順 → createdAt 昇順)"}
+      ]},
+      {"title": "期日判定と集計", "blocks": [
+        {"table": {"head": ["判定", "条件", "画面表示"], "widths": ["28mm", "65mm", ""], "rows": [
+          ["期限切れ", "!done かつ due != null かつ due < today", "赤字「期限切れ yyyy/MM/dd」。上部の期限切れ件数に計上。"],
+          ["今日まで", "!done かつ due == today", "tertiary 色で「今日まで」。"],
+          ["通常", "上記以外で due != null", "「yyyy/MM/dd」"],
+          ["期日なし", "due == null", "表示なし"]
+        ]}},
+        {"p": "summary は total (全件)、active (未完了)、done (完了)、overdue (期限切れ) を返す。上部バーは active と overdue (1 以上のとき) を表示し、done が 0 なら「完了を一括削除」を無効にする。"}
+      ]},
+      {"title": "保存の直列化", "blocks": [
+        {"p": "すべての変更は mutate(change) を通る。MutableStateFlow.update で新しいリストに置き換え、その時点のスナップショットを Dispatchers.IO.limitedParallelism(1) 上で TaskStore.save に渡す。保存処理が 1 本ずつ順に実行されるため、後の変更が先の変更より古い内容で上書きされることはない。"}
+      ]},
+      {"title": "導入スクリプトの処理順", "blocks": [
+        {"ul": [
+          "$ErrorActionPreference = 'Stop' で開始する。",
+          "-Build または APK 無し → JAVA_HOME を補ってビルド。失敗で「ビルドに失敗しました。」。",
+          "-Pair 指定 → -Code 無しなら「-Pair を使うときは -Code(6 桁のペア設定コード)も指定します。」。adb pair 失敗で「ペア設定に失敗しました。…」。",
+          "adb connect の出力を表示し、成功の文字列が無ければ「接続できませんでした。…」。",
+          "「インストール中...」→ adb install -r。失敗で「インストールに失敗しました。」。",
+          "am start で起動し「完了: タブレットで「タスク管理」が起動します。」を表示。"
+        ]}
+      ]}
+    ]},
+    {"title": "非機能", "sections": [
+      {"title": "性能・可用性", "blocks": [
+        {"ul": [
+          "全タスクをメモリに持ち、変更のたびに全件を JSON で書き直す。個人用途の件数を想定しており、件数上限や性能目標の定めは無い。",
+          "ファイル読込・保存は IO ディスパッチャーで行い、UI スレッドを止めない。",
+          "保存は一時ファイル経由の置換で、書込み途中の中断による破損を避ける。",
+          "通信を行わないため、ネットワークの有無に関係なく動作する。"
+        ]}
+      ]},
+      {"title": "セキュリティ", "blocks": [
+        {"ul": [
+          "パーミッションを宣言しない (ネットワーク送信なし)。",
+          "データはアプリ専用領域にあり、他アプリからは読めない (root 化端末・adb run-as を除く)。暗号化はしていない。",
+          "認証・利用者管理は無い。端末のロック画面に依存する。",
+          "APK はデバッグ署名 (release の minify 無効)。配布用の署名鍵は扱わない。",
+          "導入スクリプトのペア設定コードはコマンドライン引数で渡す。スクリプト内に資格情報は保存しない。"
+        ]}
+      ]},
+      {"title": "ログ・エラー処理", "blocks": [
+        {"ul": [
+          "アプリに独自のログ出力 (Log.*) は無い。",
+          "読込エラーは runCatching で握りつぶし、空リストまたは読めた要素だけで続行する (利用者への通知は無い)。",
+          "保存エラーの捕捉処理は無い (例外はコルーチン内で発生する)。",
+          "導入スクリプトは各段階で throw し、PowerShell のエラー表示で停止する。"
+        ]}
+      ]}
+    ]},
+    {"title": "設定", "sections": [
+      {"title": "設定項目", "blocks": [
+        {"p": "アプリ内に設定画面・設定ファイルは無い。ビルド・導入に関する設定は次のとおり。"},
+        {"table": {"head": ["ファイル", "項目", "値"], "widths": ["42mm", "48mm", ""], "rows": [
+          ["app/build.gradle.kts", "namespace / applicationId", "com.example.tasktablet"],
+          ["app/build.gradle.kts", "versionCode / versionName", "1 / 1.0"],
+          ["app/build.gradle.kts", "compileSdk / targetSdk / minSdk", "37 / 36 / 26"],
+          ["app/build.gradle.kts", "Java / Kotlin JVM ターゲット", "17"],
+          ["app/build.gradle.kts", "release.isMinifyEnabled", "false"],
+          ["app/build.gradle.kts", "testOptions.unitTests.isReturnDefaultValues", "true"],
+          ["gradle.properties", "org.gradle.jvmargs", "-Xmx3072M -Dfile.encoding=UTF-8"],
+          ["gradle.properties", "org.gradle.caching / android.useAndroidX / android.nonTransitiveRClass", "true / true / true"],
+          ["gradle-wrapper.properties", "distributionUrl", "gradle-9.5.1-bin.zip (SHA-256 検証あり)"],
+          ["local.properties", "sdk.dir", "Android SDK の場所 (端末ごと。Git 管理外)"],
+          ["AndroidManifest.xml", "application", "allowBackup=true、label=@string/app_name、theme=Theme.Material.Light.NoActionBar"],
+          ["AndroidManifest.xml", "MainActivity", "exported=true、windowSoftInputMode=adjustResize、MAIN/LAUNCHER"],
+          ["res/values/strings.xml", "app_name", "タスク管理"],
+          ["res/values/colors.xml", "ic_bg", "#1E5BB8 (アイコン背景)"]
+        ]}}
+      ]}
+    ]},
+    {"title": "ビルド・配置・運用", "sections": [
+      {"title": "ビルド", "blocks": [
+        {"code": "$env:JAVA_HOME = 'C:\\Program Files\\Android\\Android Studio\\jbr'\n.\\gradlew.bat testDebugUnitTest   # ユニットテスト\n.\\gradlew.bat assembleDebug       # APK 作成 → app\\build\\outputs\\apk\\debug\\app-debug.apk"}
+      ]},
+      {"title": "配置", "blocks": [
+        {"ul": [
+          "推奨: install-wifi.ps1 によるワイヤレスデバッグ導入 (機能説明書 1.4・6 章)。",
+          "代替: app-debug.apk をタブレットへコピーしてファイルアプリからインストール (「不明なアプリのインストール」の許可が必要)。",
+          "上書きインストール (install -r) ではデータは保持される。アンインストールでデータは消える。"
+        ]}
+      ]},
+      {"title": "運用・バックアップ", "blocks": [
+        {"p": "アプリにバックアップ・復元の機能は無い。allowBackup=true のため、端末の Google バックアップ設定によっては自動バックアップの対象になり得る。開発時は adb の run-as で files/tasks.json を読み書きできる (デバッグ版のため)。"}
+      ]}
+    ]},
+    {"title": "テスト", "sections": [
+      {"title": "ユニットテスト", "blocks": [
+        {"p": "JVM 上のユニットテスト (app/src/test) が 2 クラス・9 件ある。実行は gradlew testDebugUnitTest。UI テスト (androidTest) は無い。"},
+        {"table": {"head": ["クラス", "テスト名", "確認内容"], "widths": ["30mm", "60mm", ""], "rows": [
+          ["TaskCodecTest", "往復しても同じ", "encode → decode で同じリストに戻る。"],
+          ["TaskCodecTest", "空や壊れた要素は読み飛ばす", "空文字・不正要素の扱い。"],
+          ["TaskCodecTest", "ファイルへ保存して読み戻す", "TaskStore.save / load の往復。"],
+          ["TaskLogicTest", "未完了が先_優先度_期日_作成順で並ぶ", "並び順。"],
+          ["TaskLogicTest", "絞り込み", "ACTIVE / DONE。"],
+          ["TaskLogicTest", "検索は件名とメモの両方を見る", "前後空白・大文字小文字・空白のみの検索。"],
+          ["TaskLogicTest", "期限切れと今日", "完了済みは期限切れにしない等。"],
+          ["TaskLogicTest", "集計", "total/active/done/overdue。"],
+          ["TaskLogicTest", "次のID", "空なら 1、最大 + 1。"]
+        ]}},
+        {"note": "本書作成時はテストを再実行していない (件数はソースから数えた)。画面の動作は AVD 上でインストール・起動・各操作を行い確認した。"}
+      ]}
+    ]},
+    {"title": "制約事項・既知の課題", "sections": [
+      {"title": "制約事項", "blocks": [
+        {"ul": [
+          "データは端末内のみで、他端末との同期・エクスポートはできない。アンインストールで消える。",
+          "期日は日付のみで時刻・通知は無い。",
+          "一括削除は取り消せない。単体削除の取り消しはスナックバー表示中 (Short) のみ。",
+          "保存失敗を利用者に知らせる仕組みは無い。読込時に壊れた要素は黙って読み飛ばす。",
+          "DatePicker の表示言語は端末設定に依存する (アプリ文字列は日本語固定で strings.xml へは外出ししていない)。",
+          "デバッグ署名のため、別 PC でビルドした APK を上書きすると署名不一致で失敗する可能性がある。",
+          "本書作成時のエミュレーターは CPU 負荷が高く、操作中にシステムの「応答なし」ダイアログが出た (アプリの不具合ではなく環境起因と判断した。Wait で継続)。"
+        ]}
+      ]}
+    ]},
+    {"title": "付録", "appendix": true, "sections": [
+      {"title": "ソースファイル一覧", "blocks": [
+        {"table": {"head": ["ファイル", "行数", "役割"], "widths": ["70mm", "14mm", ""], "rows": [
+          ["app/src/main/java/.../MainActivity.kt", "39", "Activity。edge-to-edge、AppTheme (動的配色・ダーク) で TaskApp を表示。"],
+          ["app/src/main/java/.../Task.kt", "66", "Priority・TaskFilter・Task 型と TaskLogic (並び替え・絞り込み・期限判定・集計・次 ID)。"],
+          ["app/src/main/java/.../TaskStore.kt", "65", "TaskCodec (JSON 変換、version 1) と TaskStore (tasks.json の読込・一時ファイル経由の保存)。"],
+          ["app/src/main/java/.../TaskViewModel.kt", "53", "StateFlow で一覧を保持し、追加・更新・完了・削除・復元・一括削除と直列保存を行う。"],
+          ["app/src/main/java/.../TaskScreen.kt", "407", "Compose の画面一式 (TaskApp・SummaryChip・TaskListPane・TaskRow・PriorityBadge・TaskEditor)。"],
+          ["app/src/main/AndroidManifest.xml", "-", "アプリ・Activity 宣言 (権限なし)。"],
+          ["app/src/main/res/*", "-", "アイコン (adaptive icon)、色、アプリ名。"],
+          ["app/src/test/java/.../TaskCodecTest.kt", "37", "JSON 変換と保存のテスト (3 件)。"],
+          ["app/src/test/java/.../TaskLogicTest.kt", "51", "計算ロジックのテスト (6 件)。"],
+          ["install-wifi.ps1", "50", "ワイヤレスデバッグ導入スクリプト。"],
+          ["app/build.gradle.kts ほか Gradle 設定", "-", "ビルド設定 (9 章)。"]
+        ]}}
+      ]},
+      {"title": "メッセージ一覧", "blocks": [
+        {"table": {"head": ["区分", "メッセージ"], "widths": ["35mm", ""], "rows": [
+          ["アプリ (スナックバー)", "「{件名}」を削除しました / 元に戻す"],
+          ["アプリ (確認)", "完了済みのタスク {N} 件を削除します。元に戻せません。"],
+          ["アプリ (空表示)", "タスクはまだありません。右下の「新しいタスク」から追加します。 / 条件に合うタスクはありません。 / 左の一覧からタスクを選ぶか、「新しいタスク」で追加します。"],
+          ["スクリプト (情報)", "ペア設定: {Pair} / 接続: {Connect} / インストール中... / 完了: タブレットで「タスク管理」が起動します。"],
+          ["スクリプト (エラー)", "ビルドに失敗しました。 / -Pair を使うときは -Code(6 桁のペア設定コード)も指定します。 / ペア設定に失敗しました。コードの有効期限切れなら、タブレットでもう一度コードを出してください。 / 接続できませんでした。ワイヤレスデバッグが ON か、IP:ポートが最新かを確認してください(ポートは ON/OFF のたびに変わります)。 / インストールに失敗しました。"]
+        ]}}
+      ]}
+    ]}
+  ]
+}

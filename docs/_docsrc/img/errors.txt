@@ -1,0 +1,13 @@
+PS> .\install-wifi.ps1
+C:\Users\HideoA\Desktop\Calude\android16-task-app\install-wifi.ps1 : Cannot process command because of one or more miss
+ing mandatory parameters: Connect.
+    + CategoryInfo          : InvalidArgument: (:) [install-wifi.ps1], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : MissingMandatoryParameter,install-wifi.ps1
+
+PS> .\install-wifi.ps1 -Pair 192.0.2.10:37019 -Connect 192.0.2.10:41234
+-Pair を使うときは -Code(6 桁のペア設定コード)も指定します。
+At C:\Users\HideoA\Desktop\Calude\android16-task-app\install-wifi.ps1:34 char:23
++ ...    if (-not $Code) { throw '-Pair を使うときは -Code(6 桁のペア設定コード)も指定します。' }
++                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (-Pair を使うときは -Code(6 桁のペア設定コード)も指定します。:String) [], RuntimeException
+    + FullyQualifiedErrorId : -Pair を使うときは -Code(6 桁のペア設定コード)も指定します。

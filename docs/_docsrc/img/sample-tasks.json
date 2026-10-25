@@ -1,0 +1,9 @@
+{"version":1,"tasks":[
+{"id":1,"title":"月次報告書を提出する","note":"部長確認のあと総務へ送付","priority":"HIGH","due":"2026-10-22","done":false,"createdAt":1760000000001},
+{"id":2,"title":"見積書の再確認","note":"単価表の改定分を反映する","priority":"HIGH","due":"2026-10-25","done":false,"createdAt":1760000000002},
+{"id":3,"title":"会議室の予約","note":"11/5 定例 10:00-11:00","priority":"MEDIUM","due":"2026-11-02","done":false,"createdAt":1760000000003},
+{"id":4,"title":"備品の発注","note":"トナー 2 本・コピー用紙 5 箱","priority":"MEDIUM","due":null,"done":false,"createdAt":1760000000004},
+{"id":5,"title":"資料の誤字チェック","note":"","priority":"LOW","due":"2026-11-10","done":false,"createdAt":1760000000005},
+{"id":6,"title":"出張旅費の精算","note":"領収書 3 枚","priority":"MEDIUM","due":"2026-10-20","done":true,"createdAt":1760000000006},
+{"id":7,"title":"PC のアップデート","note":"","priority":"LOW","due":null,"done":true,"createdAt":1760000000007}
+]}
